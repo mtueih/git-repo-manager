@@ -1,5 +1,7 @@
 """Tests for repo_context.py: status parsing, diffs, detection helpers."""
 
+import json
+
 from conftest import load_script_module, parse_json, run_git, run_script
 
 ctx = load_script_module("repo_context")
@@ -17,8 +19,6 @@ def commit_all(repo, message):
 
 class TestRepoNotGit:
     def test_error_payload_and_exit_code(self, tmp_path):
-        import json
-
         result = run_script("repo_context.py", "--repo", str(tmp_path))
         assert result.returncode == 1
         payload = json.loads(result.stdout)
@@ -196,6 +196,53 @@ class TestDetectionHelpers:
         assert any("docs: update readme" in b for b in samples["commit_bodies"])
         assert samples["doc_samples"][0]["path"] == "README.md"
         assert "项目说明" in samples["doc_samples"][0]["content"]
+
+
+class TestNonAsciiOutputEncoding:
+    """Regression tests: scripts must emit UTF-8 regardless of console code page.
+
+    On an English-locale Windows runner the standard streams default to
+    cp1252, which cannot encode CJK text or non-ASCII paths.  Printing the
+    JSON payload there used to abort with UnicodeEncodeError.
+    """
+
+    def test_chinese_output_survives_cp1252_console(self, repo):
+        (repo / "中文文件.md").write_text("内容\n", encoding="utf-8")
+        result = run_script(
+            "repo_context.py",
+            "--repo",
+            str(repo),
+            "--no-diff",
+            env={"PYTHONIOENCODING": "cp1252"},
+        )
+        assert result.returncode == 0, result.stderr
+        payload = json.loads(result.stdout)
+        assert "中文文件.md" in payload["status"]["untracked"]
+
+    def test_chinese_doc_content_survives_cp1252_console(self, repo):
+        (repo / "README.md").write_text("# 项目说明\n这是文档。\n", encoding="utf-8")
+        result = run_script(
+            "repo_context.py",
+            "--repo",
+            str(repo),
+            "--no-diff",
+            env={"PYTHONIOENCODING": "cp1252"},
+        )
+        assert result.returncode == 0, result.stderr
+        payload = json.loads(result.stdout)
+        assert "项目说明" in payload["language_samples"]["doc_samples"][0]["content"]
+
+    def test_helper_output_survives_cp1252_console(self, repo):
+        target = repo / "中文.txt"
+        target.write_text("内容\n", encoding="utf-8")
+        result = run_script(
+            "atomic_helper.py",
+            "snapshot",
+            str(target),
+            env={"PYTHONIOENCODING": "cp1252"},
+        )
+        assert result.returncode == 0, result.stderr
+        assert json.loads(result.stdout)["file"] == str(target)
 
 
 class TestSplitDiffByFile:

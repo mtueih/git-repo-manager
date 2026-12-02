@@ -1,6 +1,7 @@
 """Shared fixtures: temp git repositories and script runners."""
 
 import json
+import os
 import subprocess
 import sys
 from pathlib import Path
@@ -23,8 +24,10 @@ def run_git(repo, *args, ok_codes=(0,)):
     return result.stdout
 
 
-def run_script(name, *args, cwd=None):
+def run_script(name, *args, cwd=None, env=None):
     """Run a script from scripts/; returns the completed process."""
+    if env is not None:
+        env = {**os.environ, **env}
     return subprocess.run(
         [sys.executable, str(SCRIPTS_DIR / name), *args],
         cwd=cwd,
@@ -32,6 +35,7 @@ def run_script(name, *args, cwd=None):
         text=True,
         encoding="utf-8",
         errors="replace",
+        env=env,
     )
 
 

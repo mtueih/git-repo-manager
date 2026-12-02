@@ -343,7 +343,21 @@ def cmd_clean(args):
     emit({"action": "clean", "tempdir": str(tempdir), "deleted": True})
 
 
+def force_utf8_output():
+    """Make stdout/stderr UTF-8 so non-ASCII output never raises.
+
+    On Windows the console code page is the default for the standard streams,
+    and a code page such as cp1252 cannot encode CJK text or non-ASCII paths.
+    Printing the JSON payload would then abort with UnicodeEncodeError.
+    """
+    for stream in (sys.stdout, sys.stderr):
+        reconfigure = getattr(stream, "reconfigure", None)
+        if reconfigure is not None:
+            reconfigure(encoding="utf-8", errors="replace")
+
+
 def main():
+    force_utf8_output()
     parser = argparse.ArgumentParser(
         description="Atomic-commit temporary-file helper for git-repo-manager."
     )
