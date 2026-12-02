@@ -1,0 +1,17 @@
+# IDE / editor
+.idea/
+.vscode/
+.settings/
+.history/
+
+# Python
+__pycache__/
+*.pyc
+.pytest_cache/
+.venv/
+venv/
+*.egg-info/
+
+# OS
+.DS_Store
+Thumbs.db
