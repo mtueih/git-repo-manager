@@ -5,6 +5,24 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Fixed
+
+- **Non-ASCII output no longer crashes on Windows**: `repo_context.py` and
+  `atomic_helper.py` now force UTF-8 on stdout/stderr. Previously they printed
+  the JSON payload through the system ANSI code page (cp1252 on an
+  English-locale Windows), so any CJK text or non-ASCII path aborted the
+  script with `UnicodeEncodeError` and exit code 1. Regression tests cover
+  this (`tests/test_repo_context.py::TestNonAsciiOutputEncoding`), bringing
+  the suite to 39 tests.
+
+### Changed
+
+- CI matrix keeps Python 3.9–3.12 but runs 3.9 on `ubuntu-24.04`: the
+  end-of-life 3.9 has no build for `ubuntu-latest` (now 26.04).
+- `actions/checkout` and `actions/setup-python` upgraded to v6 (Node 24).
+
 ## [0.1.0] - 2026-12-02
 
 ### Added

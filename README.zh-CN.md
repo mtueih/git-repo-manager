@@ -87,6 +87,7 @@ python -m pytest tests/
 ```
 
 CI 在 Windows 与 Ubuntu 上、Python 3.9–3.12 范围内运行测试（`.github/workflows/ci.yml`）。
+Python 3.9 固定在 `ubuntu-24.04` 上运行：该版本已 EOL，且在 `ubuntu-latest`（26.04）没有可用构建。
 
 ## 许可证
 

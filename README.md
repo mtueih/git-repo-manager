@@ -87,6 +87,7 @@ python -m pytest tests/
 ```
 
 CI runs the suite on Windows and Ubuntu across Python 3.9–3.12 (`.github/workflows/ci.yml`).
+Python 3.9 runs on `ubuntu-24.04` because it is end-of-life and has no build for `ubuntu-latest` (26.04).
 
 ## License
 

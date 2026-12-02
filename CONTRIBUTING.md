@@ -11,6 +11,10 @@ python -m pytest tests/
 
 - Python 3.9+, standard library only for anything under `scripts/`.
 - Tests create throwaway git repositories in the system temp directory; they never touch your real repositories.
+- **Scripts always emit UTF-8**: `repo_context.py` and `atomic_helper.py` reconfigure
+  stdout/stderr to UTF-8 before printing. Keep it that way — a plain `print()` of
+  non-ASCII text uses the console code page (cp1252 on an English-locale Windows)
+  and raises `UnicodeEncodeError`.
 
 ## Ground rules
 
