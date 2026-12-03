@@ -340,10 +340,21 @@ def cmd_preview(args):
 
 
 def cmd_clean(args):
-    """Remove a temp directory created by this tool (prefix-checked)."""
-    tempdir = Path(args.tempdir).resolve()
+    """Remove a temp directory created by this tool (prefix-checked).
+
+    Safety model: the *caller-supplied* path must carry the TEMP_PREFIX in
+    its own name (checked before resolution), and the *resolved* target must
+    live inside the system temp directory.  Both conditions gate the delete.
+
+    Checking the prefix only after resolution is not enough: a symlink named
+    without the prefix that points into the system temp at a directory whose
+    name *does* carry the prefix would otherwise pass the check and cause
+    ``shutil.rmtree`` to follow the link and delete the target.
+    """
+    original = Path(args.tempdir)
+    tempdir = original.resolve()
     system_temp = Path(tempfile.gettempdir()).resolve()
-    name_ok = TEMP_PREFIX in tempdir.name
+    name_ok = TEMP_PREFIX in original.name
     inside_temp = False
     try:
         tempdir.relative_to(system_temp)
@@ -352,8 +363,9 @@ def cmd_clean(args):
         inside_temp = False
     if not name_ok or not inside_temp:
         fail(
-            f"refusing to delete '{tempdir}': path must be inside the system "
-            f"temp directory and contain '{TEMP_PREFIX}-' in its name"
+            f"refusing to delete '{args.tempdir}': the caller-supplied path "
+            f"must contain '{TEMP_PREFIX}-' in its own name, and the "
+            f"resolved target must live inside the system temp directory"
         )
     if not tempdir.is_dir():
         fail(f"directory not found: {tempdir}")

@@ -1,6 +1,7 @@
 """Tests for atomic_helper.py: all subcommands plus failure paths."""
 
 import json
+import shutil
 from pathlib import Path
 
 from conftest import parse_json, run_git, run_script
@@ -207,3 +208,43 @@ class TestClean:
 
         result = run_script("atomic_helper.py", "clean", tempfile.gettempdir())
         assert result.returncode == 1
+
+    def test_refuses_symlink_bypass(self, tmp_path):
+        """A symlink whose *name* lacks the prefix but whose target sits in
+        the system temp must be refused: the prefix check gates on the
+        caller-supplied path, not the resolved target.
+        """
+        import os
+        import tempfile
+
+        system_temp = Path(tempfile.gettempdir())
+        target = system_temp / "git-repo-manager-symtest-target"
+        link = system_temp / "my-symtest-link"
+        target.mkdir(exist_ok=True)
+        (target / "junk.txt").write_text("x", encoding="utf-8")
+        if link.exists() or link.is_symlink():
+            link.unlink()
+        os.symlink(target, link, target_is_directory=True)
+        try:
+            # The link's own name carries no TEMP_PREFIX -> refused, even
+            # though it resolves into the system temp at a prefixed dir.
+            result = run_script("atomic_helper.py", "clean", str(link))
+            assert result.returncode == 1
+            assert "refusing" in json.loads(result.stdout)["error"]
+            # The target must survive.
+            assert target.exists()
+            assert (target / "junk.txt").exists()
+
+            # Deleting the target directly (prefixed name, inside system
+            # temp) is allowed and works.
+            ok = parse_json(run_script("atomic_helper.py", "clean", str(target)))
+            assert ok["deleted"] is True
+            assert not target.exists()
+            # The now-dangling symlink still exists on disk but points at
+            # nothing; clean it up ourselves.
+            assert os.path.islink(link)
+        finally:
+            if link.exists() or link.is_symlink():
+                link.unlink()
+            if target.exists():
+                shutil.rmtree(target)
