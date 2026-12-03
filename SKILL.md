@@ -1,7 +1,16 @@
 ---
 name: git-repo-manager
 description: 管理本地 Git 仓库，核心能力是分析仓库变更并进行智能、原子化的约定式提交；同时支持分支管理与基于语义化版本的标签管理。当需要提交代码、分析 git 变更、管理 git 分支、打 tag 或发布版本时应使用本 skill。
-agent_created: true
+tags:
+  - git
+  - commit
+  - branch
+  - tag
+  - semver
+  - conventional-commits
+version: 0.1.0
+license: MIT
+author: mtueih
 ---
 
 # Git Repo Manager
