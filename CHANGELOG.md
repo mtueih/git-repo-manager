@@ -49,4 +49,4 @@ Unreleased changes are promoted to a dated section on release; the SKILL.md
   `verify`, `preview` (three safety checks, exit code 2 on mismatch), and `clean`.
 - Full reference documentation under `references/` (change analysis, grouping,
   commit messages, atomic commits, branch management, tag management).
-- Test suite (36 tests) and GitHub Actions CI (Windows + Ubuntu, Python 3.9–3.12).
+- Test suite (36 tests as of v0.1.0 release) and GitHub Actions CI (Windows + Ubuntu, Python 3.9–3.12).
