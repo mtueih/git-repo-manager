@@ -309,7 +309,16 @@ def read_text_sample(path, max_bytes=DOC_SAMPLE_BYTES):
 
 
 def collect_language_samples(root, log_count):
-    """Evidence for commit-message language detection (priority 1 and 2)."""
+    """Evidence for commit-message language detection (priority 1 and 2).
+
+    Note: comment sampling walks the repo in lexicographic path order and
+    caps at 40 source files.  In large, multilingual repos this can bias
+    the sample toward whichever language happens to own the alphabetically
+    earlier paths.  The caller (commit-language detection) should weigh
+    this when the sample skews one language heavily; priority-1 evidence
+    (commit bodies / recent subjects) takes precedence over priority-2
+    (comments / docs) per commit-message.md.
+    """
     _, bodies, _ = git(
         ["log", "-n", str(log_count), "--pretty=format:%B%x1e"], cwd=root
     )
