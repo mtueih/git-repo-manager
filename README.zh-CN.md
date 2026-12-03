@@ -63,7 +63,7 @@ cp -r git-repo-manager ~/.config/opencode/skill/
 
 ```sh
 # 采集仓库事实（stdout 输出 JSON）
-python scripts/repo_context.py [--repo 路径] [--log-count N] [--diff-limit 字节] [--no-diff]
+python scripts/repo_context.py [--repo 路径] [--log-count N] [--diff-limit 单文件字节上限] [--no-diff]
 
 # 原子提交辅助
 python scripts/atomic_helper.py snapshot <file>
@@ -74,6 +74,8 @@ python scripts/atomic_helper.py verify <file> <snapshot>
 python scripts/atomic_helper.py preview <file> <state-file>... # 任一校验失败退出码 2
 python scripts/atomic_helper.py clean <临时目录>
 ```
+
+> `--diff-limit` 限制的是**单文件** diff 字节上限（默认 `20000`），不是 diff 总量上限；`--no-diff` 可完全跳过 diff 采集。
 
 ## 安全保证
 

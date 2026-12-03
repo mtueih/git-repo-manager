@@ -63,7 +63,7 @@ Then ask your agent things like *"commit my changes"*, *"analyze what changed"*,
 
 ```sh
 # Collect repository facts (JSON on stdout)
-python scripts/repo_context.py [--repo PATH] [--log-count N] [--diff-limit BYTES] [--no-diff]
+python scripts/repo_context.py [--repo PATH] [--log-count N] [--diff-limit PER_FILE_BYTES] [--no-diff]
 
 # Atomic-commit helpers
 python scripts/atomic_helper.py snapshot <file>
@@ -74,6 +74,8 @@ python scripts/atomic_helper.py verify <file> <snapshot>
 python scripts/atomic_helper.py preview <file> <state-file>... # exit 2 if any check fails
 python scripts/atomic_helper.py clean <tempdir>
 ```
+
+> `--diff-limit` caps the **per-file** diff byte size (default `20000`); it is not a total-diff limit. Use `--no-diff` to skip diff collection entirely.
 
 ## Safety guarantees
 
