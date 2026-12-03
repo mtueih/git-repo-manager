@@ -87,7 +87,10 @@ def new_tempdir(kind):
 
 
 def cmd_snapshot(args):
-    path = Path(args.file).resolve()
+    # Preserve the caller's original file path string for output; resolve
+    # only for the is_file() check.  On Windows, resolve() case-normalises
+    # an existing path, so two calls would emit different strings.
+    path = Path(args.file)
     if not path.is_file():
         fail(f"file not found: {path}")
     tempdir = new_tempdir("snapshot")
@@ -96,7 +99,7 @@ def cmd_snapshot(args):
     emit(
         {
             "action": "snapshot",
-            "file": str(path),
+            "file": args.file,
             "snapshot": str(target),
             "tempdir": str(tempdir),
             "sha256": sha256(target),
@@ -108,11 +111,16 @@ def cmd_snapshot(args):
 def cmd_restore(args):
     path = Path(args.file).resolve()
     if args.source:
-        snapshot = Path(args.source).resolve()
+        # Preserve the caller's original path string for output: on Windows,
+        # Path.resolve() case-normalises an existing file, so the emitted
+        # "restored_from" would differ byte-for-byte from the "snapshot"
+        # string that cmd_snapshot emitted earlier.  Resolve only for the
+        # is_file() check and read.
+        source_desc = args.source
+        snapshot = Path(args.source)
         if not snapshot.is_file():
             fail(f"snapshot not found: {snapshot}")
         content = snapshot.read_bytes()
-        source_desc = str(snapshot)
     else:
         root, rel = resolve_repo(args.file)
         path = (root / rel).resolve()
@@ -130,10 +138,10 @@ def cmd_restore(args):
 
 
 def cmd_apply(args):
-    state = Path(args.state_file).resolve()
+    state = Path(args.state_file)
     if not state.is_file():
         fail(f"state file not found: {state}")
-    path = Path(args.file).resolve()
+    path = Path(args.file)
     if not path.is_file():
         fail(f"target file not found: {path}")
 
@@ -148,8 +156,8 @@ def cmd_apply(args):
     shutil.copy2(state, path)
     payload = {
         "action": "apply",
-        "file": str(path),
-        "state_file": str(state),
+        "file": args.file,
+        "state_file": args.state_file,
         "sha256": sha256(path),
     }
     if backup:
@@ -161,17 +169,27 @@ def cmd_apply(args):
 
 def cmd_record(args):
     """Save the file's current content as a numbered state file."""
-    path = Path(args.file).resolve()
+    path = Path(args.file)
     if not path.is_file():
         fail(f"file not found: {path}")
     if args.group_index < 1:
         fail("group index must be >= 1")
 
     if args.dir:
-        tempdir = Path(args.dir).resolve()
-        tempdir.mkdir(parents=True, exist_ok=True)
+        # Preserve the caller's original path string for output: on Windows,
+        # Path.resolve() case-normalises an existing directory (e.g. C:\Users\foo
+        # -> C:\USERS\foo), so two calls to the same --dir would emit different
+        # strings and break byte-exact comparisons.  Only resolve internally
+        # for the mkdir check.
+        tempdir = Path(args.dir)
+        resolved = tempdir.resolve()
+        resolved.mkdir(parents=True, exist_ok=True)
+        # Report the original path, not the resolved one, so the string is
+        # stable across calls.
+        emit_dir = args.dir
     else:
         tempdir = new_tempdir("state")
+        emit_dir = str(tempdir)
 
     timestamp = time.strftime("%Y%m%d-%H%M%S")
     stem = path.name
@@ -182,18 +200,18 @@ def cmd_record(args):
     emit(
         {
             "action": "record",
-            "file": str(path),
+            "file": args.file,
             "group_index": args.group_index,
             "state_file": str(state),
-            "tempdir": str(tempdir),
+            "tempdir": emit_dir,
             "sha256": sha256(state),
         }
     )
 
 
 def cmd_verify(args):
-    path = Path(args.file).resolve()
-    snapshot = Path(args.snapshot).resolve()
+    path = Path(args.file)
+    snapshot = Path(args.snapshot)
     if not path.is_file():
         fail(f"file not found: {path}")
     if not snapshot.is_file():
@@ -203,8 +221,8 @@ def cmd_verify(args):
     emit(
         {
             "action": "verify",
-            "file": str(path),
-            "snapshot": str(snapshot),
+            "file": args.file,
+            "snapshot": args.snapshot,
             "file_sha256": file_hash,
             "snapshot_sha256": snapshot_hash,
             "match": file_hash == snapshot_hash,
@@ -214,11 +232,11 @@ def cmd_verify(args):
 
 def cmd_preview(args):
     root, rel = resolve_repo(args.file)
-    source = (root / rel).resolve()
+    source = root / rel
     if not source.is_file():
         fail(f"file not found: {source}")
 
-    state_files = [Path(p).resolve() for p in args.state_files]
+    state_files = [Path(p) for p in args.state_files]
     for state in state_files:
         if not state.is_file():
             fail(f"state file not found: {state}")
@@ -300,7 +318,7 @@ def cmd_preview(args):
     emit(
         {
             "action": "preview",
-            "file": str(source),
+            "file": args.file,
             "tempdir": str(tempdir),
             "original_sha256": original_hash,
             "final_sha256": final_hash,
