@@ -1,8 +1,12 @@
+<div align="right">
+
+[English](README.md) | **中文**
+
+</div>
+
 # git-repo-manager
 
 管理本地 Git 仓库的 agent skill：智能原子化约定式提交、分支管理、语义化版本标签管理。
-
-[English](README.md)
 
 ## 能力概览
 

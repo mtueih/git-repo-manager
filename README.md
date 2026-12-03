@@ -1,8 +1,12 @@
+<div align="right">
+
+**English** | [中文](README.zh-CN.md)
+
+</div>
+
 # git-repo-manager
 
 An agent skill for managing local Git repositories: smart atomic Conventional Commits, branch management, and Semantic Versioning tag management.
-
-[中文文档](README.zh-CN.md)
 
 ## What it does
 
