@@ -97,4 +97,4 @@ Python 3.9 runs on `ubuntu-24.04` because it is end-of-life and has no build for
 
 ## License
 
-[MIT](LICENSE)
+[ISC](LICENSE)
